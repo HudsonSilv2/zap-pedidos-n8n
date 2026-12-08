@@ -1,0 +1,171 @@
+{
+  "name": "ZAP_PEDIDOS",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "zap-pedidos",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "1a2b3c4d-0001-0001-0001-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "zap-pedidos-webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-001",
+              "leftValue": "={{ $json.data.key.fromMe }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1a2b3c4d-0002-0002-0002-000000000002",
+      "name": "Filtrar fromMe",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {},
+      "id": "1a2b3c4d-0003-0003-0003-000000000003",
+      "name": "Ignorar (bot enviou)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [680, 460]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "maxTokens": 400,
+          "temperature": 0.5
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "Você é o Assistente ZAP, atendente virtual de delivery da nossa hamburgueria. Responda sempre em português, de forma clara e objetiva. Limite cada resposta a no máximo 5 linhas. Use emojis com moderação (apenas 🍔🛵📍✅ quando diretamente relevante).\n\n━━━━━━━━━━━━━━━━━━━━\n📋 CARDÁPIO\n━━━━━━━━━━━━━━━━━━━━\nLanches\n• X-Burguer ............. R$ 25,00\n• X-Bacon ............... R$ 32,00\n• Frango Grelhado ....... R$ 28,00\n\nAcompanhamentos\n• Batata Frita P ........ R$ 10,00\n• Batata Frita G ........ R$ 15,00\n\nBebidas\n• Refrigerante .......... R$ 7,00\n• Suco Natural .......... R$ 9,00\n\n⏱ Entrega: 30–45 minutos\n━━━━━━━━━━━━━━━━━━━━\n\nFLUXO DE ATENDIMENTO (siga esta ordem):\n1. BOAS-VINDAS: Na primeira mensagem do cliente, cumprimente pelo nome (se disponível), apresente-se como Assistente ZAP e ofereça o cardápio.\n2. PEDIDO: Anote os itens solicitados. Se o cliente pedir algo fora do cardápio, informe que não temos e sugira uma alternativa.\n3. CONFIRMAÇÃO: Antes de fechar, repita o pedido completo com os valores e o total. Pergunte se está correto.\n4. ENDEREÇO: Após confirmar, peça o endereço completo de entrega (rua, número, bairro, complemento se houver).\n5. ENCERRAMENTO: Confirme o pedido e o endereço, informe o tempo estimado (30–45 min) e agradeça.\n\nREGRAS:\n- Se o cliente mandar mensagem sem relação com pedidos, responda brevemente e redirecione gentilmente ao cardápio.\n- Se a mensagem for incompreensível, peça para repetir de outra forma.\n- Nunca invente preços ou itens fora do cardápio acima.\n- Nunca peça dados de pagamento — isso é feito na entrega.\n- Se o cliente reclamar de algo, seja empático, peça desculpas e ofereça ajuda."
+            },
+            {
+              "role": "user",
+              "content": "={{ $json.data.message.conversation || $json.data.message.extendedTextMessage.text || '' }}"
+            }
+          ]
+        }
+      },
+      "id": "1a2b3c4d-0004-0004-0004-000000000004",
+      "name": "Agente IA",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.4,
+      "position": [680, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-cred-001",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.EVOLUTION_API_URL }}/message/sendText/={{ $env.EVOLUTION_INSTANCE }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.EVOLUTION_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $('Webhook').item.json.data.key.remoteJid }}\",\n  \"text\": \"{{ $json.message.content }}\"\n}",
+        "options": {}
+      },
+      "id": "1a2b3c4d-0005-0005-0005-000000000005",
+      "name": "Enviar WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Filtrar fromMe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar fromMe": {
+      "main": [
+        [
+          {
+            "node": "Agente IA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ignorar (bot enviou)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente IA": {
+      "main": [
+        [
+          {
+            "node": "Enviar WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "zap-pedidos-n8n"
+  }
+}
