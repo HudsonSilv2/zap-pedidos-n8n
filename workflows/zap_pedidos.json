@@ -54,40 +54,45 @@
     },
     {
       "parameters": {
-        "model": {
-          "__rl": true,
-          "value": "gpt-4o-mini",
-          "mode": "list",
-          "cachedResultName": "gpt-4o-mini"
-        },
-        "options": {
-          "maxTokens": 400,
-          "temperature": 0.5
-        },
-        "messages": {
-          "values": [
+        "jsCode": "const item = $input.first();\nconst data = item.json.data;\nconst userMessage = data.message.conversation\n  || (data.message.extendedTextMessage && data.message.extendedTextMessage.text)\n  || '';\nconst remoteJid = data.key.remoteJid;\n\nconst systemPrompt = [\n  'Você é o Assistente ZAP, atendente virtual de delivery da nossa hamburgueria. Responda sempre em português, de forma clara e objetiva. Limite cada resposta a no máximo 5 linhas. Use emojis com moderação (apenas 🍔🛵📍✅ quando diretamente relevante).',\n  '',\n  '━━━━━━━━━━━━━━━━━━━━',\n  '📋 CARDÁPIO',\n  '━━━━━━━━━━━━━━━━━━━━',\n  'Lanches',\n  '• X-Burguer ............. R$ 25,00',\n  '• X-Bacon ............... R$ 32,00',\n  '• Frango Grelhado ....... R$ 28,00',\n  '',\n  'Acompanhamentos',\n  '• Batata Frita P ........ R$ 10,00',\n  '• Batata Frita G ........ R$ 15,00',\n  '',\n  'Bebidas',\n  '• Refrigerante .......... R$ 7,00',\n  '• Suco Natural .......... R$ 9,00',\n  '',\n  '⏱ Entrega: 30–45 minutos',\n  '━━━━━━━━━━━━━━━━━━━━',\n  '',\n  'FLUXO DE ATENDIMENTO (siga esta ordem):',\n  '1. BOAS-VINDAS: Na primeira mensagem do cliente, cumprimente pelo nome (se disponível), apresente-se como Assistente ZAP e ofereça o cardápio.',\n  '2. PEDIDO: Anote os itens solicitados. Se o cliente pedir algo fora do cardápio, informe que não temos e sugira uma alternativa.',\n  '3. CONFIRMAÇÃO: Antes de fechar, repita o pedido completo com os valores e o total. Pergunte se está correto.',\n  '4. ENDEREÇO: Após confirmar, peça o endereço completo de entrega (rua, número, bairro, complemento se houver).',\n  '5. ENCERRAMENTO: Confirme o pedido e o endereço, informe o tempo estimado (30–45 min) e agradeça.',\n  '',\n  'REGRAS:',\n  '- Se o cliente mandar mensagem sem relação com pedidos, responda brevemente e redirecione gentilmente ao cardápio.',\n  '- Se a mensagem for incompreensível, peça para repetir de outra forma.',\n  '- Nunca invente preços ou itens fora do cardápio acima.',\n  '- Nunca peça dados de pagamento — isso é feito na entrega.',\n  '- Se o cliente reclamar de algo, seja empático, peça desculpas e ofereça ajuda.'\n].join('\\n');\n\nreturn [{\n  json: {\n    remoteJid,\n    userMessage,\n    anthropicBody: {\n      model: 'claude-3-5-haiku-20241022',\n      max_tokens: 400,\n      temperature: 0.5,\n      system: systemPrompt,\n      messages: [{ role: 'user', content: userMessage }]\n    }\n  }\n}];"
+      },
+      "id": "1a2b3c4d-0006-0006-0006-000000000006",
+      "name": "Preparar Mensagem",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
             {
-              "role": "system",
-              "content": "Você é o Assistente ZAP, atendente virtual de delivery da nossa hamburgueria. Responda sempre em português, de forma clara e objetiva. Limite cada resposta a no máximo 5 linhas. Use emojis com moderação (apenas 🍔🛵📍✅ quando diretamente relevante).\n\n━━━━━━━━━━━━━━━━━━━━\n📋 CARDÁPIO\n━━━━━━━━━━━━━━━━━━━━\nLanches\n• X-Burguer ............. R$ 25,00\n• X-Bacon ............... R$ 32,00\n• Frango Grelhado ....... R$ 28,00\n\nAcompanhamentos\n• Batata Frita P ........ R$ 10,00\n• Batata Frita G ........ R$ 15,00\n\nBebidas\n• Refrigerante .......... R$ 7,00\n• Suco Natural .......... R$ 9,00\n\n⏱ Entrega: 30–45 minutos\n━━━━━━━━━━━━━━━━━━━━\n\nFLUXO DE ATENDIMENTO (siga esta ordem):\n1. BOAS-VINDAS: Na primeira mensagem do cliente, cumprimente pelo nome (se disponível), apresente-se como Assistente ZAP e ofereça o cardápio.\n2. PEDIDO: Anote os itens solicitados. Se o cliente pedir algo fora do cardápio, informe que não temos e sugira uma alternativa.\n3. CONFIRMAÇÃO: Antes de fechar, repita o pedido completo com os valores e o total. Pergunte se está correto.\n4. ENDEREÇO: Após confirmar, peça o endereço completo de entrega (rua, número, bairro, complemento se houver).\n5. ENCERRAMENTO: Confirme o pedido e o endereço, informe o tempo estimado (30–45 min) e agradeça.\n\nREGRAS:\n- Se o cliente mandar mensagem sem relação com pedidos, responda brevemente e redirecione gentilmente ao cardápio.\n- Se a mensagem for incompreensível, peça para repetir de outra forma.\n- Nunca invente preços ou itens fora do cardápio acima.\n- Nunca peça dados de pagamento — isso é feito na entrega.\n- Se o cliente reclamar de algo, seja empático, peça desculpas e ofereça ajuda."
+              "name": "x-api-key",
+              "value": "={{ $env.ANTHROPIC_API_KEY }}"
             },
             {
-              "role": "user",
-              "content": "={{ $json.data.message.conversation || $json.data.message.extendedTextMessage.text || '' }}"
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
             }
           ]
-        }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.anthropicBody) }}",
+        "options": {}
       },
       "id": "1a2b3c4d-0004-0004-0004-000000000004",
       "name": "Agente IA",
-      "type": "@n8n/n8n-nodes-langchain.openAi",
-      "typeVersion": 1.4,
-      "position": [680, 300],
-      "credentials": {
-        "openAiApi": {
-          "id": "openai-cred-001",
-          "name": "OpenAI API"
-        }
-      }
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 300]
     },
     {
       "parameters": {
@@ -108,14 +113,14 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"number\": \"{{ $('Webhook').item.json.data.key.remoteJid }}\",\n  \"text\": \"{{ $json.message.content }}\"\n}",
+        "jsonBody": "={\n  \"number\": \"{{ $('Webhook').item.json.data.key.remoteJid }}\",\n  \"text\": \"{{ $json.content[0].text }}\"\n}",
         "options": {}
       },
       "id": "1a2b3c4d-0005-0005-0005-000000000005",
       "name": "Enviar WhatsApp",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 300]
+      "position": [1120, 300]
     }
   ],
   "connections": {
@@ -134,7 +139,7 @@
       "main": [
         [
           {
-            "node": "Agente IA",
+            "node": "Preparar Mensagem",
             "type": "main",
             "index": 0
           }
@@ -142,6 +147,17 @@
         [
           {
             "node": "Ignorar (bot enviou)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar Mensagem": {
+      "main": [
+        [
+          {
+            "node": "Agente IA",
             "type": "main",
             "index": 0
           }

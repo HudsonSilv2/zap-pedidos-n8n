@@ -1,6 +1,6 @@
 # ZAP_PEDIDOS — n8n WhatsApp Order Bot
 
-Agente de atendimento de pedidos via WhatsApp usando n8n (self-hosted), Evolution API e GPT-4o-mini.
+Agente de atendimento de pedidos via WhatsApp usando n8n (self-hosted), Evolution API e Claude (Anthropic).
 
 ## Fluxo
 
@@ -16,7 +16,7 @@ Evolution API → Webhook → Filtrar fromMe → Agente IA (OpenAI) → Enviar W
 ## Pré-requisitos
 
 - Docker + Docker Compose
-- Chave de API da OpenAI
+- Chave de API da Anthropic (console.anthropic.com)
 - Instância do Evolution API rodando (local ou cloud)
 
 ## Setup
@@ -43,7 +43,7 @@ docker compose up -d
 1. Abra o n8n em `http://localhost:5678`
 2. Menu → **Workflows** → **Import from File**
 3. Selecione `workflows/zap_pedidos.json`
-4. Configure a credencial **OpenAI API** em Settings → Credentials
+4. Não há credencial a configurar no n8n — a chave é lida do `ANTHROPIC_API_KEY` via `$env`
 5. Ative o workflow (toggle no canto superior direito)
 
 ## Configurar o Evolution API
@@ -73,7 +73,7 @@ curl -X POST "$EVOLUTION_API_URL/webhook/set/$EVOLUTION_INSTANCE" \
 |---|---|
 | `N8N_USER` | Usuário admin do n8n |
 | `N8N_PASSWORD` | Senha admin do n8n |
-| `OPENAI_API_KEY` | Chave da OpenAI |
+| `ANTHROPIC_API_KEY` | Chave da Anthropic (Claude) |
 | `EVOLUTION_API_URL` | URL base do Evolution API |
 | `EVOLUTION_API_KEY` | Chave de autenticação do Evolution API |
 | `EVOLUTION_INSTANCE` | Nome da instância WhatsApp |
